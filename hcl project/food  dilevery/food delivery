@@ -1,0 +1,308 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+
+# ==========================================
+# 109. LOAD AND INSPECT DATASET
+# ==========================================
+
+df = pd.read_csv("08_food_delivery.csv")
+
+print("First 5 Records:")
+print(df.head())
+
+print("\nDataset Shape:")
+print(df.shape)
+
+print("\nDataset Information:")
+print(df.info())
+
+print("\nStatistical Summary:")
+print(df.describe())
+
+
+# ==========================================
+# 110. MISSING DELIVERY TIMES
+# ==========================================
+
+print("\nMissing Values:")
+print(df.isnull().sum())
+
+city_median = df.groupby(
+    "City"
+)["Delivery_Time_Min"].transform("median")
+
+df["Delivery_Time_Min"] = (
+    df["Delivery_Time_Min"].fillna(city_median)
+)
+
+df["Delivery_Time_Min"] = (
+    df["Delivery_Time_Min"]
+    .fillna(df["Delivery_Time_Min"].median())
+)
+
+
+# ==========================================
+# 111. DUPLICATE ORDER IDs
+# ==========================================
+
+duplicates = df[
+    df["Order_ID"].duplicated(keep=False)
+]
+
+print("\nDuplicate Records:")
+print(duplicates)
+
+df = df.drop_duplicates(
+    subset="Order_ID",
+    keep="first"
+)
+
+
+# ==========================================
+# 112. TOTAL ORDERS AND STATUS PERCENTAGE
+# ==========================================
+
+total_orders = len(df)
+
+print("\nTotal Orders:", total_orders)
+
+status_percentage = (
+    df["Order_Status"]
+    .value_counts(normalize=True)
+    * 100
+)
+
+print("\nOrder Status Percentage:")
+print(status_percentage.round(2))
+
+
+# ==========================================
+# 113. AVERAGE DELIVERY TIME BY CITY
+# ==========================================
+
+city_delivery = (
+    df.groupby("City")
+    ["Delivery_Time_Min"]
+    .mean()
+)
+
+print("\nAverage Delivery Time by City:")
+print(city_delivery.round(2))
+
+
+# ==========================================
+# 114. TOP 5 RESTAURANTS
+# ==========================================
+
+top_restaurants = (
+    df.groupby("Restaurant")
+    ["Order_Value"]
+    .sum()
+    .sort_values(ascending=False)
+    .head(5)
+)
+
+print("\nTop 5 Restaurants:")
+print(top_restaurants)
+
+
+# ==========================================
+# 115. AVERAGE ORDER VALUE
+# ==========================================
+
+average_order = (
+    df.groupby("Restaurant")
+    ["Order_Value"]
+    .mean()
+    .sort_values(ascending=False)
+)
+
+print("\nAverage Order Value:")
+print(average_order.round(2))
+
+
+# ==========================================
+# 116. PEAK ORDERING HOUR
+# ==========================================
+
+hourly_orders = (
+    df.groupby("Order_Hour")
+    ["Order_ID"]
+    .count()
+)
+
+peak_hour = hourly_orders.idxmax()
+
+print("\nPeak Ordering Hour:", peak_hour)
+
+
+# ==========================================
+# 117. DELIVERY TIME BY STATUS
+# ==========================================
+
+status_delivery = (
+    df.groupby("Order_Status")
+    ["Delivery_Time_Min"]
+    .mean()
+)
+
+print("\nDelivery Time by Status:")
+print(status_delivery.round(2))
+
+
+# ==========================================
+# 118. CANCELLATION AND DELAY RATE
+# ==========================================
+
+city_status = pd.crosstab(
+    df["City"],
+    df["Order_Status"],
+    normalize="index"
+) * 100
+
+print("\nCancellation and Delay Rate:")
+print(
+    city_status[
+        ["Cancelled", "Delayed"]
+    ].round(2)
+)
+
+
+# ==========================================
+# 119. NUMPY MEAN AND STANDARD DEVIATION
+# ==========================================
+
+delivery_time = (
+    df["Delivery_Time_Min"]
+    .to_numpy()
+)
+
+mean = np.mean(delivery_time)
+
+std = np.std(delivery_time)
+
+print("\nMean:", round(mean, 2))
+
+print("Standard Deviation:",
+      round(std, 2))
+
+
+# ==========================================
+# 120. IQR OUTLIERS
+# ==========================================
+
+Q1 = df[
+    "Delivery_Time_Min"
+].quantile(0.25)
+
+Q3 = df[
+    "Delivery_Time_Min"
+].quantile(0.75)
+
+IQR = Q3 - Q1
+
+upper_limit = Q3 + 1.5 * IQR
+
+outliers = df[
+    df["Delivery_Time_Min"]
+    > upper_limit
+]
+
+print("\nIQR:", IQR)
+
+print("Upper Limit:",
+      upper_limit)
+
+print("Number of Outliers:",
+      len(outliers))
+
+
+# ==========================================
+# 121. DELIVERY BANDS
+# ==========================================
+
+def delivery_band(time):
+
+    if time <= 30:
+        return "Fast"
+
+    elif time <= 45:
+        return "Standard"
+
+    else:
+        return "Delayed"
+
+
+df["Delivery_Band"] = (
+    df["Delivery_Time_Min"]
+    .apply(delivery_band)
+)
+
+print("\nDelivery Bands:")
+
+print(
+    df["Delivery_Band"]
+    .value_counts()
+)
+
+
+# ==========================================
+# 122. REVENUE BY CITY AND PAYMENT MODE
+# ==========================================
+
+revenue = pd.pivot_table(
+    df,
+    values="Order_Value",
+    index="City",
+    columns="Payment_Mode",
+    aggfunc="sum",
+    fill_value=0
+)
+
+print("\nRevenue by City and Payment Mode:")
+
+print(revenue.round(2))
+
+
+# ==========================================
+# 123. RECOMMENDATIONS
+# ==========================================
+
+print("\nOperational Recommendations:")
+
+print("1. Increase delivery staff during peak hours.")
+
+print("2. Improve rider allocation in slow cities.")
+
+print("3. Investigate high-delay restaurants.")
+
+print("4. Monitor unusually long deliveries.")
+
+print("5. Improve operations during peak ordering hours.")
+
+
+# ==========================================
+# VISUALIZATION
+# ==========================================
+
+city_delivery.sort_values().plot(
+    kind="bar"
+)
+
+plt.title(
+    "Average Delivery Time by City"
+)
+
+plt.xlabel("City")
+
+plt.ylabel(
+    "Delivery Time (Minutes)"
+)
+
+plt.xticks(rotation=45)
+
+plt.tight_layout()
+
+plt.show()
